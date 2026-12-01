@@ -1,8 +1,8 @@
 import os
 import sys
 import subprocess
-import pwd
-import grp
+
+PYTHON = sys.executable
 
 def run_cmd(cmd):
   # NOTE - Thực thi lệnh và in log ra màn hình
@@ -10,7 +10,9 @@ def run_cmd(cmd):
   subprocess.check_call(cmd)
 
 def setup_user():
-  # NOTE - Tương đương fn_docker: Thiết lập user/group và phân quyền
+  # NOTE - Tương đương fn_docker: Thiết lập user/group và phân quyền (chỉ chạy trong container Linux)
+  import grp
+  import pwd
   uid = int(os.getenv('MY_UID', 1000))
   gid = int(os.getenv('MY_GID', 1000))
   
@@ -41,14 +43,14 @@ def setup_user():
 
 def run_test():
   # NOTE - Validate and generate the Unity test artifact after app.c.
-  run_cmd(["python", "-m", "pycdscriptor.lstaxer.vlid"])
+  run_cmd([PYTHON, "-m", "pycdscriptor.lstaxer.vlid"])
   run_cmd([
-    "python", "-m", "pycdscriptor.jnerator.postgen.cgen",
+    PYTHON, "-m", "pycdscriptor.jnerator.postgen.cgen",
     "--yaml", "sources/app/tezprjec.yaml",
     "--output", "sources/app/app.c"
   ])
   run_cmd([
-    "python", "-m", "pycdscriptor.jnerator.postgen.testgen",
+    PYTHON, "-m", "pycdscriptor.jnerator.postgen.testgen",
     "--yaml", "sources/app/tezprjec.yaml",
     "--output", "sources/test/tezprjec/tez.c"
   ])
@@ -56,12 +58,12 @@ def run_test():
 def run_pipeline(include_menuconfig=True):
   # NOTE - Danh sách các tác vụ cần chạy
   if include_menuconfig:
-    run_cmd(["python", "uedp.py", "menuconfig"])
+    run_cmd([PYTHON, "uedp.py", "menuconfig"])
   
   tasks = [
-    ["python", "-m", "pycdscriptor.jnerator.pregen.fpregen"],
-    ["python", "-m", "pycdscriptor.ustab.custab"],
-    ["python", "-m", "pycdscriptor.ustab.ankorpin"]
+    [PYTHON, "-m", "pycdscriptor.jnerator.pregen.fpregen"],
+    [PYTHON, "-m", "pycdscriptor.ustab.custab"],
+    [PYTHON, "-m", "pycdscriptor.ustab.ankorpin"]
   ]
   
   for task in tasks:
@@ -75,6 +77,9 @@ def main():
   mode = sys.argv[1]
 
   if mode == "--docker":
+    if os.name == "nt":
+      print("[ERROR] --docker only runs inside a Linux container. Use --it, --n-it or --test on Windows.")
+      sys.exit(1)
     setup_user()
     run_pipeline(include_menuconfig=True)
     # NOTE - Chown lại libs sau khi chạy
