@@ -10,9 +10,9 @@
 #include "uedp_fsm.h"
 
 //ANCHOR - Khai báo thư viện hệ thống
-#include "pal_logdp.h"
-#include "pal_memrp.h"
-#include "pal_rprintf.h"
+#include "p_logdp.h"
+#include "p_memrp.h"
+#include "p_rprintf.h"
 
 //ANCHOR - Khai báo thư viện app
 #include "app_cfg.h"
@@ -23,7 +23,7 @@ uint32_t system_action_count = 0x0u;
 
 //ANCHOR - Khai báo message queue cho các task
 {% for item in queue_items -%}
-uedp_msg_t* {{ item.name }}[UEDP_MSG_BLANK_QUEUE_SIZE];
+uedp_msg_t* {{ item.name }}[UEDP_TASK_MSG_QUEUE_SIZE];
 {% endfor %}
 //ANCHOR - Khai báo các biến toàn cục GDA
 //NOTE - Sample `int x = 1;` or `char str[20] = "Hello";` or `float f = 3.14;`
@@ -75,15 +75,15 @@ tsm_trans_t {{ state.id }}_trans[] = {
 {% endfor %}
 tsm_state_desc_t {{ task.tsm_table }}[] = {
   {%- for state in task.tsm_states %}
-  { {{ state.state_id }}, {{ state.entry_name }}, {{ state.exit_name }}, {{ state.id }}_trans, (ui8)(sizeof({{ state.id }}_trans) / sizeof({{ state.id }}_trans[0])), {{ state.active_name if state.active_actions else 'NULL' }} },
+  { {{ state.state_id }}, {{ state.entry_name }}, {{ state.exit_name }}, {{ state.id }}_trans, (ui8)(sizeof({{ state.id }}_trans) / sizeof({{ state.id }}_trans[0])) },
   {%- endfor %}
 };
 {% for state in task.tsm_states %}
 {% for transition in state.transitions %}
 {% if transition.action %}
 void {{ transition.action }}(uedp_msg_t* msg) {
-  system_action_count++;
 {{ transition.action_body | indent(2, true) }}
+  system_action_count++;
 }
 
 {% endif %}
@@ -98,7 +98,6 @@ void {{ state.handler_name }}(uedp_msg_t* msg);
 uedp_fsm_t {{ task.fsm_object }};
 {% endif %}
 void {{ task.handler_name }}(uedp_msg_t* msg) {
-  system_action_count++;
   {%- if task.tsm_states %}
   uedp_tsm_dispatch(&{{ task.tsm_object }}, msg);
   {%- elif task.fsm_states %}
@@ -112,6 +111,7 @@ void {{ task.handler_name }}(uedp_msg_t* msg) {
   }
   {%- endfor %}
   {%- endif %}
+  system_action_count++;
 }
 {% for state in task.tsm_states %}
 void {{ state.entry_name }}(uedp_msg_t* msg) {
