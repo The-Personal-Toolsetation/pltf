@@ -1,3 +1,7 @@
+//ANCHOR - Khai báo thư viện chuẩn
+#include <stdint.h>
+#include <stdbool.h>
+
 //ANCHOR - Khai báo thư viện uEDP
 #include "uedp_core.h"
 #include "uedp_fcr.h"

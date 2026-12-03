@@ -285,26 +285,6 @@ def _parse_kwexec_obj(data):
     steps=_parse_action_list(data.get('steps')),
   )
 
-def _parse_trig_obj(data):
-  if not isinstance(data, dict):
-    return None
-
-  post_urgent = data.get('post_urgent')
-  return C_trig_obj(
-    on_sig=_normalize_alias_value(data.get('on_sig'), 'id_symbol') or '',
-    post_urgent=_parse_action_list(post_urgent) if post_urgent is not None else None,
-  )
-
-def _parse_escal_obj(data):
-  if not isinstance(data, dict):
-    return None
-
-  trigger = data.get('trigger', [])
-  return C_escal_obj(
-    mode=str(data.get('mode', '')),
-    trigger=C_trig_list_obj(trigger=[_parse_trig_obj(item) for item in trigger if _parse_trig_obj(item) is not None]),
-  )
-
 def lukupmodel_tnorm_logic(yaml_text):
   payload = yaml.safe_load(yaml_text) or {}
   tlist = payload.get('tlist', [])
@@ -336,9 +316,6 @@ def lukupmodel_tnorm_logic(yaml_text):
       model.kwexec = C_kwexec_list_obj(
         kwexec=[_parse_kwexec_obj(x) for x in kwexec_raw if _parse_kwexec_obj(x) is not None]
       )
-
-    if 'escal' in item:
-      model.escal = _parse_escal_obj(item.get('escal'))
 
     model.anchor = item.get('anchor') or None
     out.append(model)
@@ -594,9 +571,6 @@ if __name__ == '__main__':
       for kw in item.kwexec.kwexec:
         print('  kw_on_sig =', kw.on_sig)
         print('  kw_steps =', [(a.actv, a.to, a.sig, a.data, a.ptype) for a in kw.steps.steps])
-    if item.escal:
-      print('escal_mode =', item.escal.mode)
-      print('escal_triggers =', [(t.on_sig, t.post_urgent.steps if t.post_urgent else None) for t in item.escal.trigger.trigger])
     print('\n')
 
   print('tpoll_logic_count=', len(tpoll_logic_items))
