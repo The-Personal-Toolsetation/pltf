@@ -95,24 +95,12 @@ class C_kwexec_list_obj(BaseModel):
   kwexec: List[C_kwexec_obj]
   # NOTE - final call is equipvalent to kwexec
 
-class C_trig_obj(BaseModel):
-  on_sig: str
-  post_urgent: Optional[C_act_list_obj] = None
-
-class C_trig_list_obj(BaseModel):
-  trigger: List[C_trig_obj]
-
-class C_escal_obj(BaseModel):
-  mode: str
-  trigger: C_trig_list_obj
-
 class C_tnorm_obj(BaseModel):
   task: str
   priority: Optional[str] = None
   tsm: Optional[C_tsm_list_obj] = None
   fsm: Optional[C_fsm_list_obj] = None
   kwexec: Optional[C_kwexec_list_obj] = None
-  escal: Optional[C_escal_obj] = None
   anchor: Optional[str] = None
 
 class C_tpoll_obj(BaseModel):
